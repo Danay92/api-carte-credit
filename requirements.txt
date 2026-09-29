@@ -4,3 +4,4 @@ python-dotenv
 lxml
 flask
 requests
+flask-sqlalchemy

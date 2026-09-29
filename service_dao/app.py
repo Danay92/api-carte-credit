@@ -1,59 +1,30 @@
-import os
+from flask import jsonify, request
 
-import psycopg2
-from dotenv import load_dotenv
-from flask import Flask, jsonify, request
-
-load_dotenv()
-
-app = Flask(__name__)
-
-
-def connecter():
-    """Ouvre une connexion à PostgreSQL."""
-    return psycopg2.connect(
-        host=os.getenv("DB_HOTE"),
-        port=os.getenv("DB_PORT"),
-        dbname=os.getenv("DB_NOM"),
-        user=os.getenv("DB_UTILISATEUR"),
-        password=os.getenv("DB_MOT_DE_PASSE"),
-    )
+from settings import app, db
+from modele.modeles import Client, HistoriqueCredit, Sanction
 
 
 @app.route("/dao/clients/<int:id_client>", methods=["GET"])
 def obtenir_client(id_client):
-    con = connecter()
-    curseur = con.cursor()
-    curseur.execute("SELECT * FROM client WHERE id_client = %s", (id_client,))
-    ligne = curseur.fetchone()
+    client = db.session.get(Client, id_client)
 
-    # Noms des colonnes pour construire le JSON
-    colonnes = [desc[0] for desc in curseur.description]
-    curseur.close()
-    con.close()
-
-    if ligne is None:
+    if client is None:
         return jsonify({"erreur": "Aucun client avec ce code"}), 404
 
-    return jsonify(dict(zip(colonnes, ligne))), 200
+    return jsonify(client.en_dict()), 200
 
 @app.route("/dao/clients/<int:id_client>/historique", methods=["GET"])
 def obtenir_historique(id_client):
-    con = connecter()
-    curseur = con.cursor()
-    curseur.execute(
-        "SELECT mois_relatif, statut FROM historique_credit "
-        "WHERE id_client = %s ORDER BY mois_relatif DESC",
-        (id_client,),
-    )
-    lignes = curseur.fetchall()
-    curseur.close()
-    con.close()
+    lignes = db.session.execute(
+        db.select(HistoriqueCredit)
+        .where(HistoriqueCredit.id_client == id_client)
+        .order_by(HistoriqueCredit.mois_relatif.desc())
+    ).scalars()
 
     # Construire la liste des mois
     historique = []
     for ligne in lignes:
-        historique.append({"mois_relatif": ligne[0], "statut": ligne[1]})
+        historique.append({"mois_relatif": ligne.mois_relatif, "statut": ligne.statut})
 
     return jsonify({"id_client": id_client, "historique": historique}), 200
 
@@ -66,26 +37,20 @@ def rechercher_sanction():
     if not nom:
         return jsonify({"erreur": "Le paramètre nom est obligatoire"}), 400
 
-    con = connecter()
-    curseur = con.cursor()
-    curseur.execute(
-        "SELECT nom_famille, prenom, pays, date_naissance, date_inscription "
-        "FROM sanction "
-        "WHERE LOWER(nom_famille) = LOWER(%s) AND prenom ILIKE %s",
-        (nom, f"%{prenom}%"),
-    )
-    lignes = curseur.fetchall()
-    curseur.close()
-    con.close()
+    lignes = db.session.execute(
+        db.select(Sanction)
+        .where(db.func.lower(Sanction.nom_famille) == nom.lower())
+        .where(Sanction.prenom.ilike(f"%{prenom}%"))
+    ).scalars()
 
     resultats = []
     for ligne in lignes:
         resultats.append({
-            "nom_famille": ligne[0],
-            "prenom": ligne[1],
-            "pays": ligne[2],
-            "date_naissance": ligne[3],
-            "date_inscription": str(ligne[4]),
+            "nom_famille": ligne.nom_famille,
+            "prenom": ligne.prenom,
+            "pays": ligne.pays,
+            "date_naissance": ligne.date_naissance,
+            "date_inscription": str(ligne.date_inscription),
         })
 
     return jsonify({"trouve": len(resultats) > 0, "resultats": resultats}), 200
