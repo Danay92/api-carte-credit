@@ -21,6 +21,14 @@ def obtenir_client(id_client):
 
     return jsonify(reponse.json()), reponse.status_code
 
+@app.route("/api/clients/<int:id_client>/historique", methods=["GET"])
+def obtenir_historique(id_client):
+    try:
+        reponse = requests.get(f"{URL_DAO}/dao/clients/{id_client}/historique")
+    except requests.exceptions.ConnectionError:
+        return jsonify({"erreur": "Service de données indisponible"}), 503
+
+    return jsonify(reponse.json()), reponse.status_code
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)
