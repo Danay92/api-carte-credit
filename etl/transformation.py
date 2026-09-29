@@ -49,15 +49,30 @@ def transformer_clients(df):
     ]
     return df[colonnes]
 
+def transformer_historique(df, clients):
+    """Garde seulement l'historique des clients présents dans la table client."""
+
+    # 1. Garder seulement les ID qui existent dans clients (clé étrangère)
+    df = df[df["ID"].isin(clients["id_client"])].copy()
+
+    # 2. Renommer les colonnes en français
+    df = df.rename(columns={
+        "ID": "id_client",
+        "MONTHS_BALANCE": "mois_relatif",
+        "STATUS": "statut",
+    })
+
+    return df[["id_client", "mois_relatif", "statut"]]
 
 if __name__ == "__main__":
     # Test rapide de la transformation
-    from extraction import extraire_demandes
+    from extraction import extraire_demandes, extraire_historique
 
-    brut = extraire_demandes()
-    clients = transformer_clients(brut)
+    clients = transformer_clients(extraire_demandes())
+    print(f"Clients : {len(clients)} lignes")
 
-    print(f"Avant : {len(brut)} lignes")
-    print(f"Après : {len(clients)} lignes")
-    print(clients.head())
-    print(clients.isna().sum())
+    brut = extraire_historique()
+    historique = transformer_historique(brut, clients)
+    print(f"Historique avant : {len(brut)} lignes")
+    print(f"Historique après : {len(historique)} lignes")
+    print(historique["statut"].value_counts())
