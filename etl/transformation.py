@@ -64,6 +64,30 @@ def transformer_historique(df, clients):
 
     return df[["id_client", "mois_relatif", "statut"]]
 
+def transformer_sanctions(df):
+    """Renomme les colonnes du XML au format de la table sanction."""
+
+    df = df.rename(columns={
+        "Country-Pays": "pays",
+        "LastName-NomDeFamille": "nom_famille",
+        "GivenName-Prenom": "prenom",
+        "EntityOrShip-EntiteOuNavire": "entite",
+        "TitleOrShipType-TitreOuTypeDeNavire": "titre",
+        "Aliases-Alias": "alias",
+        "DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire": "date_naissance",
+        "ShipIMONumber-NumeroOMIDuNavire": "numero_omi",
+        "Schedule-Annexe": "annexe",
+        "Item-NumeroDarticle": "numero_article",
+        "DateOfListing-DateDinscription": "date_inscription",
+    })
+
+    colonnes = [
+        "pays", "nom_famille", "prenom", "entite", "titre", "alias",
+        "date_naissance", "numero_omi", "annexe", "numero_article",
+        "date_inscription",
+    ]
+    return df[colonnes]
+
 if __name__ == "__main__":
     # Test rapide de la transformation
     from extraction import extraire_demandes, extraire_historique
@@ -76,3 +100,10 @@ if __name__ == "__main__":
     print(f"Historique avant : {len(brut)} lignes")
     print(f"Historique après : {len(historique)} lignes")
     print(historique["statut"].value_counts())
+
+    from extraction import extraire_sanctions
+
+    sanctions = transformer_sanctions(extraire_sanctions())
+    print(f"Sanctions : {len(sanctions)} lignes")
+    print(sanctions.head())
+    print(sanctions.isna().sum())

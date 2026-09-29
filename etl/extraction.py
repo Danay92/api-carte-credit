@@ -15,7 +15,7 @@ def extraire_historique():
 
 def extraire_sanctions():
     """Lit la liste des sanctions (sanctions.xml)."""
-    return pd.read_xml(f"{DOSSIER_BRUTES}/sanctions.xml", xpath="//record")
+    return pd.read_xml(f"{DOSSIER_BRUTES}/sanctions.xml", xpath="//record", dtype=str)
 
 
 if __name__ == "__main__":
