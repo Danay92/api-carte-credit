@@ -1,0 +1,63 @@
+import pandas as pd
+
+def transformer_clients(df):
+    """Nettoie les demandes et les convertit au format de la table client."""
+
+    # 1. Supprimer les identifiants en double
+    #    (même ID avec des données différentes : on ne sait pas lequel est le bon)
+    df = df[~df["ID"].duplicated(keep=False)].copy()
+
+    # 2. Âge en années (DAYS_BIRTH est négatif : jours avant la demande)
+    df["age"] = (-df["DAYS_BIRTH"] // 365).astype(int)
+
+    # 3. Années d'emploi (365243 = sans emploi ou retraité -> NULL)
+    df["annees_emploi"] = (-df["DAYS_EMPLOYED"] / 365).round(1)
+    df.loc[df["DAYS_EMPLOYED"] == 365243, "annees_emploi"] = None
+
+    # 4. Y/N -> booléen
+    df["possede_voiture"] = df["FLAG_OWN_CAR"] == "Y"
+    df["possede_immobilier"] = df["FLAG_OWN_REALTY"] == "Y"
+
+    # 5. 0/1 -> booléen
+    df["tel_travail"] = df["FLAG_WORK_PHONE"] == 1
+    df["tel_maison"] = df["FLAG_PHONE"] == 1
+    df["courriel"] = df["FLAG_EMAIL"] == 1
+
+    # 6. Nombre de membres de la famille : décimal -> entier
+    df["nb_membres_famille"] = df["CNT_FAM_MEMBERS"].astype(int)
+
+    # 7. Renommer les autres colonnes en français
+    df = df.rename(columns={
+        "ID": "id_client",
+        "CODE_GENDER": "genre",
+        "CNT_CHILDREN": "nb_enfants",
+        "AMT_INCOME_TOTAL": "revenu_annuel",
+        "NAME_INCOME_TYPE": "type_revenu",
+        "NAME_EDUCATION_TYPE": "niveau_education",
+        "NAME_FAMILY_STATUS": "statut_familial",
+        "NAME_HOUSING_TYPE": "type_logement",
+        "OCCUPATION_TYPE": "profession",
+    })
+
+    # 8. Garder seulement les colonnes de la table client, dans le même ordre
+    colonnes = [
+        "id_client", "genre", "possede_voiture", "possede_immobilier",
+        "nb_enfants", "revenu_annuel", "type_revenu", "niveau_education",
+        "statut_familial", "type_logement", "age", "annees_emploi",
+        "tel_travail", "tel_maison", "courriel", "profession",
+        "nb_membres_famille",
+    ]
+    return df[colonnes]
+
+
+if __name__ == "__main__":
+    # Test rapide de la transformation
+    from extraction import extraire_demandes
+
+    brut = extraire_demandes()
+    clients = transformer_clients(brut)
+
+    print(f"Avant : {len(brut)} lignes")
+    print(f"Après : {len(clients)} lignes")
+    print(clients.head())
+    print(clients.isna().sum())
