@@ -1,0 +1,26 @@
+import os
+
+import requests
+from dotenv import load_dotenv
+from flask import Flask, jsonify
+
+load_dotenv()
+
+app = Flask(__name__)
+
+# Adresse du service DAO (lue dans le fichier .env)
+URL_DAO = os.getenv("URL_DAO")
+
+
+@app.route("/api/clients/<int:id_client>", methods=["GET"])
+def obtenir_client(id_client):
+    try:
+        reponse = requests.get(f"{URL_DAO}/dao/clients/{id_client}")
+    except requests.exceptions.ConnectionError:
+        return jsonify({"erreur": "Service de données indisponible"}), 503
+
+    return jsonify(reponse.json()), reponse.status_code
+
+
+if __name__ == "__main__":
+    app.run(debug=True, port=5001)
