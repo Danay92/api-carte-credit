@@ -81,12 +81,38 @@ def evaluer_demande():
     client = rep_client.json()
     resume = resumer_historique(rep_historique.json()["historique"])
     sanctionne = rep_sanctions.json()["trouve"]
-
     resultat = decider(client, resume, sanctionne)
+
+    # 4. Enregistrer l'évaluation dans la base (via le DAO)
+    evaluation = {
+        "id_client": id_client,
+        "nom": nom,
+        "prenom": prenom,
+        "decision": resultat["decision"],
+        "motifs": resultat["motifs"],
+    }
+    try:
+        rep_evaluation = requests.post(f"{URL_DAO}/dao/evaluations", json=evaluation)
+    except requests.exceptions.ConnectionError:
+        return jsonify({"erreur": "Service de données indisponible"}), 503
+
+    # 5. Répondre à l'agent avec la décision et le numéro d'évaluation
+    enregistree = rep_evaluation.json()
+    resultat["id_evaluation"] = enregistree["id_evaluation"]
+    resultat["date_evaluation"] = enregistree["date_evaluation"]
     resultat["id_client"] = id_client
     resultat["resume"] = resume
 
-    return jsonify(resultat), 200
+    return jsonify(resultat), 201
+
+@app.route("/api/evaluations/<int:id_evaluation>", methods=["GET"])
+def obtenir_evaluation(id_evaluation):
+    try:
+        reponse = requests.get(f"{URL_DAO}/dao/evaluations/{id_evaluation}")
+    except requests.exceptions.ConnectionError:
+        return jsonify({"erreur": "Service de données indisponible"}), 503
+
+    return jsonify(reponse.json()), reponse.status_code
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)

@@ -54,3 +54,15 @@ CREATE TABLE IF NOT EXISTS taux_directeur (
     date_taux  DATE PRIMARY KEY,
     taux       NUMERIC(5,2) NOT NULL
 );
+
+-- Historique des évaluations (créées par l'API)
+CREATE TABLE IF NOT EXISTS evaluation (
+    id_evaluation    SERIAL PRIMARY KEY,
+    id_client        BIGINT NOT NULL REFERENCES client(id_client),
+    nom              VARCHAR(200) NOT NULL,
+    prenom           VARCHAR(200),
+    decision         VARCHAR(20) NOT NULL
+                     CHECK (decision IN ('Admissible', 'Non admissible')),
+    motifs           JSONB NOT NULL DEFAULT '[]',
+    date_evaluation  TIMESTAMP NOT NULL DEFAULT NOW()
+);

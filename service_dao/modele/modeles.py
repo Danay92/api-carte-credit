@@ -1,5 +1,5 @@
 from settings import db
-
+from sqlalchemy.dialects.postgresql import JSONB
 
 # Profil des demandeurs
 class Client(db.Model):
@@ -53,3 +53,28 @@ class Sanction(db.Model):
     annexe = db.Column(db.String(100))
     numero_article = db.Column(db.String(20))
     date_inscription = db.Column(db.Date)
+
+
+# Historique des évaluations
+class Evaluation(db.Model):
+    __tablename__ = 'evaluation'
+
+    id_evaluation = db.Column(db.Integer, primary_key=True)
+    id_client = db.Column(db.BigInteger, db.ForeignKey('client.id_client'), nullable=False)
+    nom = db.Column(db.String(200), nullable=False)
+    prenom = db.Column(db.String(200))
+    decision = db.Column(db.String(20), nullable=False)
+    motifs = db.Column(JSONB, nullable=False)
+    date_evaluation = db.Column(db.DateTime, server_default=db.func.now())
+
+    def en_dict(self):
+        """Convertit l'évaluation en dictionnaire pour le JSON."""
+        return {
+            'id_evaluation': self.id_evaluation,
+            'id_client': self.id_client,
+            'nom': self.nom,
+            'prenom': self.prenom,
+            'decision': self.decision,
+            'motifs': self.motifs,
+            'date_evaluation': self.date_evaluation.isoformat(),
+        }

@@ -28,12 +28,20 @@ def evaluer_demande():
 
     print(f"Code : {reponse.status_code}")
     resultat = reponse.json()
-    if reponse.status_code == 200:
+    if reponse.status_code == 201:
+        print(f"Évaluation n° {resultat['id_evaluation']}")
         print(f"Décision : {resultat['decision']}")
         for motif in resultat["motifs"]:
             print(f"  - {motif}")
     else:
         print(resultat)
+
+
+def consulter_evaluation():
+    id_evaluation = int(input("Numéro de l'évaluation : "))
+    reponse = requests.get(f"{URL_API}/evaluations/{id_evaluation}")
+    print(f"Code : {reponse.status_code}")
+    print(reponse.json())
 
 
 # Menu principal
@@ -42,6 +50,7 @@ while True:
     print("1. Consulter un client")
     print("2. Résumé de l'historique")
     print("3. Évaluer une demande")
+    print("4. Consulter une évaluation")
     print("0. Quitter")
     print("--------------------------")
     choix = input("Votre choix : ")
@@ -52,6 +61,8 @@ while True:
         consulter_resume()
     elif choix == "3":
         evaluer_demande()
+    elif choix == "4":
+        consulter_evaluation()
     elif choix == "0":
         break
     else:

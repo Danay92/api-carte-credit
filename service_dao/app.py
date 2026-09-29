@@ -1,7 +1,7 @@
 from flask import jsonify, request
 
 from settings import app, db
-from modele.modeles import Client, HistoriqueCredit, Sanction
+from modele.modeles import Client, HistoriqueCredit, Sanction, Evaluation
 
 
 @app.route("/dao/clients/<int:id_client>", methods=["GET"])
@@ -55,5 +55,31 @@ def rechercher_sanction():
 
     return jsonify({"trouve": len(resultats) > 0, "resultats": resultats}), 200
 
+@app.route("/dao/evaluations", methods=["POST"])
+def creer_evaluation():
+    data = request.get_json()
+
+    evaluation = Evaluation(
+        id_client=data["id_client"],
+        nom=data["nom"],
+        prenom=data.get("prenom", ""),
+        decision=data["decision"],
+        motifs=data["motifs"],
+    )
+    db.session.add(evaluation)
+    db.session.commit()
+
+    return jsonify(evaluation.en_dict()), 201
+
+@app.route("/dao/evaluations/<int:id_evaluation>", methods=["GET"])
+def obtenir_evaluation(id_evaluation):
+    evaluation = db.session.get(Evaluation, id_evaluation)
+
+    if evaluation is None:
+        return jsonify({"erreur": "Aucune évaluation avec ce code"}), 404
+
+    return jsonify(evaluation.en_dict()), 200
+
 if __name__ == "__main__":
     app.run(debug=True, port=5500)
+
