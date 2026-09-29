@@ -3,7 +3,7 @@ import os
 import requests
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
-from regles import resumer_historique
+from regles import resumer_historique, decider
 
 load_dotenv()
 
@@ -53,6 +53,40 @@ def obtenir_resume(id_client):
     resume["id_client"] = id_client
 
     return jsonify(resume), 200
+
+@app.route("/api/evaluations", methods=["POST"])
+def evaluer_demande():
+    # 1. Lire et valider les données envoyées par l'agent
+    donnees = request.get_json(silent=True)
+    if not donnees or "id_client" not in donnees or "nom" not in donnees:
+        return jsonify({"erreur": "Les champs id_client et nom sont obligatoires"}), 400
+
+    id_client = donnees["id_client"]
+    nom = donnees["nom"]
+    prenom = donnees.get("prenom", "")
+
+    # 2. Demander les données au DAO
+    try:
+        rep_client = requests.get(f"{URL_DAO}/dao/clients/{id_client}")
+        rep_historique = requests.get(f"{URL_DAO}/dao/clients/{id_client}/historique")
+        rep_sanctions = requests.get(f"{URL_DAO}/dao/sanctions",
+                                     params={"nom": nom, "prenom": prenom})
+    except requests.exceptions.ConnectionError:
+        return jsonify({"erreur": "Service de données indisponible"}), 503
+
+    if rep_client.status_code == 404:
+        return jsonify(rep_client.json()), 404
+
+    # 3. Appliquer les règles
+    client = rep_client.json()
+    resume = resumer_historique(rep_historique.json()["historique"])
+    sanctionne = rep_sanctions.json()["trouve"]
+
+    resultat = decider(client, resume, sanctionne)
+    resultat["id_client"] = id_client
+    resultat["resume"] = resume
+
+    return jsonify(resultat), 200
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)
