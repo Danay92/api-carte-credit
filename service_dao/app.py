@@ -2,7 +2,7 @@ import os
 
 import psycopg2
 from dotenv import load_dotenv
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 
 load_dotenv()
 
@@ -56,6 +56,39 @@ def obtenir_historique(id_client):
         historique.append({"mois_relatif": ligne[0], "statut": ligne[1]})
 
     return jsonify({"id_client": id_client, "historique": historique}), 200
+
+@app.route("/dao/sanctions", methods=["GET"])
+def rechercher_sanction():
+    # Paramètres de la requête : /dao/sanctions?nom=...&prenom=...
+    nom = request.args.get("nom")
+    prenom = request.args.get("prenom", "")
+
+    if not nom:
+        return jsonify({"erreur": "Le paramètre nom est obligatoire"}), 400
+
+    con = connecter()
+    curseur = con.cursor()
+    curseur.execute(
+        "SELECT nom_famille, prenom, pays, date_naissance, date_inscription "
+        "FROM sanction "
+        "WHERE LOWER(nom_famille) = LOWER(%s) AND prenom ILIKE %s",
+        (nom, f"%{prenom}%"),
+    )
+    lignes = curseur.fetchall()
+    curseur.close()
+    con.close()
+
+    resultats = []
+    for ligne in lignes:
+        resultats.append({
+            "nom_famille": ligne[0],
+            "prenom": ligne[1],
+            "pays": ligne[2],
+            "date_naissance": ligne[3],
+            "date_inscription": str(ligne[4]),
+        })
+
+    return jsonify({"trouve": len(resultats) > 0, "resultats": resultats}), 200
 
 if __name__ == "__main__":
     app.run(debug=True, port=5500)
