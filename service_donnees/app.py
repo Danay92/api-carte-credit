@@ -2,7 +2,7 @@ import os
 
 import requests
 from dotenv import load_dotenv
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 
 load_dotenv()
 
@@ -25,6 +25,16 @@ def obtenir_client(id_client):
 def obtenir_historique(id_client):
     try:
         reponse = requests.get(f"{URL_DAO}/dao/clients/{id_client}/historique")
+    except requests.exceptions.ConnectionError:
+        return jsonify({"erreur": "Service de données indisponible"}), 503
+
+    return jsonify(reponse.json()), reponse.status_code
+
+@app.route("/api/sanctions", methods=["GET"])
+def rechercher_sanction():
+    try:
+        # Transmettre les paramètres ?nom=... &prenom=... au DAO
+        reponse = requests.get(f"{URL_DAO}/dao/sanctions", params=request.args)
     except requests.exceptions.ConnectionError:
         return jsonify({"erreur": "Service de données indisponible"}), 503
 
