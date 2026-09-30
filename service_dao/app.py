@@ -103,5 +103,5 @@ def obtenir_utilisateur(nom_utilisateur):
                     "mot_de_passe_hash": utilisateur.mot_de_passe_hash}), 200
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5500)
+    app.run(host='0.0.0.0',debug=True, port=5500)
 

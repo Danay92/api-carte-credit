@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=bd_carte_credit
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./donnees/sql/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      - pgdata:/var/lib/postgresql/data
+
+  dao:
+    build: ./service_dao
+    ports:
+      - "5500:5500"
+    environment:
+      - DB_HOTE=db
+      - DB_PORT=5432
+      - DB_NOM=bd_carte_credit
+      - DB_UTILISATEUR=postgres
+      - DB_MOT_DE_PASSE=postgres
+    depends_on:
+      - db
+
+  donnees:
+    build: ./service_donnees
+    ports:
+      - "5001:5001"
+    environment:
+      - URL_DAO=http://dao:5500
+      - SECRET_JWT=${SECRET_JWT}
+    depends_on:
+      - dao
+
+volumes:
+  pgdata:
