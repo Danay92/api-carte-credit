@@ -1,7 +1,7 @@
 from flask import jsonify, request
 
 from settings import app, db
-from modele.modeles import Client, HistoriqueCredit, Sanction, Evaluation
+from modele.modeles import Client, HistoriqueCredit, Sanction, Evaluation, Utilisateur
 
 
 @app.route("/dao/clients/<int:id_client>", methods=["GET"])
@@ -79,6 +79,28 @@ def obtenir_evaluation(id_evaluation):
         return jsonify({"erreur": "Aucune évaluation avec ce code"}), 404
 
     return jsonify(evaluation.en_dict()), 200
+
+
+@app.route("/dao/utilisateurs", methods=["POST"])
+def creer_utilisateur():
+    data = request.get_json()
+    utilisateur = Utilisateur(nom_utilisateur=data["nom_utilisateur"],
+                              mot_de_passe_hash=data["mot_de_passe_hash"])
+    db.session.add(utilisateur)
+    db.session.commit()
+    return jsonify({"id_utilisateur": utilisateur.id_utilisateur,
+                    "nom_utilisateur": utilisateur.nom_utilisateur}), 201
+
+@app.route("/dao/utilisateurs/<string:nom_utilisateur>", methods=["GET"])
+def obtenir_utilisateur(nom_utilisateur):
+    # Le "where sur username" indiqué par le professeur
+    utilisateur = db.session.execute(
+        db.select(Utilisateur).where(Utilisateur.nom_utilisateur == nom_utilisateur)
+    ).scalar()
+    if utilisateur is None:
+        return jsonify({"erreur": "Utilisateur introuvable"}), 404
+    return jsonify({"nom_utilisateur": utilisateur.nom_utilisateur,
+                    "mot_de_passe_hash": utilisateur.mot_de_passe_hash}), 200
 
 if __name__ == "__main__":
     app.run(debug=True, port=5500)

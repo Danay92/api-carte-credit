@@ -66,3 +66,10 @@ CREATE TABLE IF NOT EXISTS evaluation (
     motifs           JSONB NOT NULL DEFAULT '[]',
     date_evaluation  TIMESTAMP NOT NULL DEFAULT NOW()
 );
+
+-- Utilisateurs de l'API
+CREATE TABLE IF NOT EXISTS utilisateur (
+    id_utilisateur     SERIAL PRIMARY KEY,
+    nom_utilisateur    VARCHAR(80) NOT NULL UNIQUE,
+    mot_de_passe_hash  VARCHAR(255) NOT NULL
+);
