@@ -7,6 +7,7 @@ import requests
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 from werkzeug.security import generate_password_hash, check_password_hash
+from flasgger import Swagger
 
 from regles import resumer_historique, decider
 
@@ -14,6 +15,24 @@ load_dotenv()
 
 app = Flask(__name__)
 app.config['SECRET'] = os.getenv("SECRET_JWT")
+
+# Documentation Swagger (accessible sur /apidocs)
+template = {
+    "info": {
+        "title": "API Carte de Crédit",
+        "description": "Fournisseur de données de crédit et aide à la décision",
+        "version": "1.0",
+    },
+    "securityDefinitions": {
+        "Bearer": {
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header",
+            "description": "Saisir : Bearer <votre_jeton>",
+        }
+    },
+}
+swagger = Swagger(app, template=template)
 
 # Adresse du service DAO (lue dans le fichier .env)
 URL_DAO = os.getenv("URL_DAO")
@@ -57,6 +76,31 @@ def token_required(f):
 # --- AUTHENTIFICATION ---
 @app.route("/api/signup", methods=["POST"])
 def signup():
+    """
+    Créer un compte utilisateur
+    ---
+    tags:
+      - Authentification
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          properties:
+            nom_utilisateur:
+              type: string
+              example: agent1
+            mot_de_passe:
+              type: string
+              example: motdepasse123
+    responses:
+      201:
+        description: Utilisateur créé
+      503:
+        description: Service de données indisponible
+    """
+
     data = request.get_json()
     nom_utilisateur = data["nom_utilisateur"]
     mot_de_passe = data["mot_de_passe"]
@@ -76,6 +120,33 @@ def signup():
 
 @app.route("/api/login", methods=["POST"])
 def login():
+    """
+    Se connecter et obtenir un jeton JWT
+    ---
+    tags:
+      - Authentification
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          properties:
+            nom_utilisateur:
+              type: string
+              example: agent1
+            mot_de_passe:
+              type: string
+              example: motdepasse123
+    responses:
+      200:
+        description: Jeton JWT valide 30 minutes
+      400:
+        description: Nom d'utilisateur ou mot de passe manquant
+      401:
+        description: Informations de connexion invalides
+    """
+
     auth_data = request.get_json()
     if not auth_data or "nom_utilisateur" not in auth_data or "mot_de_passe" not in auth_data:
         return jsonify({"message": "Nom d'utilisateur ou mot de passe manquant"}), 400
@@ -105,6 +176,26 @@ def login():
 # --- DONNÉES DES CLIENTS ---
 @app.route("/api/clients/<int:id_client>", methods=["GET"])
 def obtenir_client(id_client):
+    """
+    Profil d'un client
+    ---
+    tags:
+      - Clients
+    parameters:
+      - name: id_client
+        in: path
+        type: integer
+        required: true
+        description: Identifiant du client
+        example: 5008804
+    responses:
+      200:
+        description: Profil du client
+      404:
+        description: Aucun client avec ce code
+      503:
+        description: Service de données indisponible
+    """
     try:
         reponse = requests.get(f"{URL_DAO}/dao/clients/{id_client}")
     except requests.exceptions.ConnectionError:
@@ -115,6 +206,24 @@ def obtenir_client(id_client):
 
 @app.route("/api/clients/<int:id_client>/historique", methods=["GET"])
 def obtenir_historique(id_client):
+    """
+    Historique de crédit mois par mois
+    ---
+    tags:
+      - Clients
+    parameters:
+      - name: id_client
+        in: path
+        type: integer
+        required: true
+        description: Identifiant du client
+        example: 5008804
+    responses:
+      200:
+        description: "Liste des mois : mois_relatif (0 = mois courant) et statut (0-5, C, X)"
+      503:
+        description: Service de données indisponible
+    """
     try:
         reponse = requests.get(f"{URL_DAO}/dao/clients/{id_client}/historique")
     except requests.exceptions.ConnectionError:
@@ -125,6 +234,24 @@ def obtenir_historique(id_client):
 
 @app.route("/api/clients/<int:id_client>/resume", methods=["GET"])
 def obtenir_resume(id_client):
+    """
+    Résumé de l'historique de crédit
+    ---
+    tags:
+      - Clients
+    parameters:
+      - name: id_client
+        in: path
+        type: integer
+        required: true
+        description: Identifiant du client
+        example: 5008804
+    responses:
+      200:
+        description: Nombre de mois, mois en retard, retards graves et pire statut
+      503:
+        description: Service de données indisponible
+    """
     try:
         reponse = requests.get(f"{URL_DAO}/dao/clients/{id_client}/historique")
     except requests.exceptions.ConnectionError:
@@ -139,6 +266,32 @@ def obtenir_resume(id_client):
 
 @app.route("/api/sanctions", methods=["GET"])
 def rechercher_sanction():
+    """
+    Rechercher une personne dans la liste des sanctions
+    ---
+    tags:
+      - Sanctions
+    parameters:
+      - name: nom
+        in: query
+        type: string
+        required: true
+        description: Nom de famille
+        example: Balaba
+      - name: prenom
+        in: query
+        type: string
+        required: false
+        description: Prénom (recherche partielle)
+        example: Dmitry
+    responses:
+      200:
+        description: "trouve : true ou false, et la liste des résultats"
+      400:
+        description: Le paramètre nom est obligatoire
+      503:
+        description: Service de données indisponible
+    """
     try:
         # Transmettre les paramètres ?nom=...&prenom=... au DAO
         reponse = requests.get(f"{URL_DAO}/dao/sanctions", params=request.args)
@@ -152,6 +305,41 @@ def rechercher_sanction():
 @app.route("/api/evaluations", methods=["POST"])
 @token_required
 def evaluer_demande():
+    """
+    Évaluer une demande de carte de crédit
+    ---
+    tags:
+      - Évaluations
+    security:
+      - Bearer: []
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          properties:
+            id_client:
+              type: integer
+              example: 5008804
+            nom:
+              type: string
+              example: Balaba
+            prenom:
+              type: string
+              example: Dmitry
+    responses:
+      201:
+        description: Évaluation enregistrée (décision, motifs, numéro d'évaluation)
+      400:
+        description: Les champs id_client et nom sont obligatoires
+      401:
+        description: Jeton manquant, invalide ou expiré
+      404:
+        description: Aucun client avec ce code
+      503:
+        description: Service de données indisponible
+    """
     # 1. Lire et valider les données envoyées par l'agent
     donnees = request.get_json(silent=True)
     if not donnees or "id_client" not in donnees or "nom" not in donnees:
@@ -204,6 +392,26 @@ def evaluer_demande():
 
 @app.route("/api/evaluations/<int:id_evaluation>", methods=["GET"])
 def obtenir_evaluation(id_evaluation):
+    """
+    Consulter une évaluation enregistrée
+    ---
+    tags:
+      - Évaluations
+    parameters:
+      - name: id_evaluation
+        in: path
+        type: integer
+        required: true
+        description: Numéro de l'évaluation
+        example: 1
+    responses:
+      200:
+        description: Évaluation enregistrée
+      404:
+        description: Aucune évaluation avec ce code
+      503:
+        description: Service de données indisponible
+    """
     try:
         reponse = requests.get(f"{URL_DAO}/dao/evaluations/{id_evaluation}")
     except requests.exceptions.ConnectionError:
