@@ -9,6 +9,8 @@ load_dotenv()
 
 app = Flask(__name__)
 
+app.config['SECRET'] = os.getenv("SECRET_JWT")
+
 # Adresse du service DAO (lue dans le fichier .env)
 URL_DAO = os.getenv("URL_DAO")
 
@@ -113,6 +115,52 @@ def obtenir_evaluation(id_evaluation):
         return jsonify({"erreur": "Service de données indisponible"}), 503
 
     return jsonify(reponse.json()), reponse.status_code
+
+@app.route("/api/signup", methods=["POST"])
+def signup():
+    data = request.get_json()
+    nom_utilisateur = data["nom_utilisateur"]
+    mot_de_passe = data["mot_de_passe"]
+
+    # Hash du mot de passe (comme le professeur)
+    mot_de_passe_hash = generate_password_hash(mot_de_passe)
+
+    try:
+        reponse = requests.post(f"{URL_DAO}/dao/utilisateurs",
+                                json={"nom_utilisateur": nom_utilisateur,
+                                      "mot_de_passe_hash": mot_de_passe_hash})
+    except requests.exceptions.ConnectionError:
+        return jsonify({"erreur": "Service de données indisponible"}), 503
+
+    return jsonify(reponse.json()), reponse.status_code
+
+
+@app.route("/api/login", methods=["POST"])
+def login():
+    auth_data = request.get_json()
+    if not auth_data or "nom_utilisateur" not in auth_data or "mot_de_passe" not in auth_data:
+        return jsonify({"message": "Nom d'utilisateur ou mot de passe manquant"}), 400
+
+    nom_utilisateur = auth_data["nom_utilisateur"]
+    mot_de_passe = auth_data["mot_de_passe"]
+
+    # Chercher l'utilisateur dans la table (via le DAO)
+    try:
+        reponse = requests.get(f"{URL_DAO}/dao/utilisateurs/{nom_utilisateur}")
+    except requests.exceptions.ConnectionError:
+        return jsonify({"erreur": "Service de données indisponible"}), 503
+
+    # Vérifier le mot de passe avec le hash enregistré
+    if reponse.status_code == 200 and check_password_hash(reponse.json()["mot_de_passe_hash"], mot_de_passe):
+        expiration = datetime.datetime.now(datetime.UTC) + datetime.timedelta(minutes=30)
+        payload = {
+            'sub': nom_utilisateur,
+            'exp': expiration
+        }
+        token = jwt.encode(payload, app.config['SECRET'], algorithm='HS256')
+        return jsonify(token), 200
+
+    return jsonify({"message": "Informations de connexion invalides"}), 401
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)

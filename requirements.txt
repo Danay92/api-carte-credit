@@ -5,3 +5,4 @@ lxml
 flask
 requests
 flask-sqlalchemy
+pyjwt
