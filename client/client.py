@@ -3,6 +3,25 @@ import requests
 # Adresse de l'API publique (service_donnees)
 URL_API = "http://localhost:5001/api"
 
+# Jeton JWT obtenu au login (vide au départ)
+token = None
+
+
+def se_connecter():
+    global token
+    nom_utilisateur = input("Nom d'utilisateur : ")
+    mot_de_passe = input("Mot de passe : ")
+
+    identifiants = {"nom_utilisateur": nom_utilisateur, "mot_de_passe": mot_de_passe}
+    reponse = requests.post(f"{URL_API}/login", json=identifiants)
+
+    if reponse.status_code == 200:
+        token = reponse.json()
+        print("Connexion réussie")
+    else:
+        print(f"Code : {reponse.status_code}")
+        print(reponse.json())
+
 
 def consulter_client():
     id_client = int(input("ID du client : "))
@@ -19,12 +38,19 @@ def consulter_resume():
 
 
 def evaluer_demande():
+    # Vérifier que l'agent est connecté
+    if token is None:
+        print("Vous devez d'abord vous connecter (option 5)")
+        return
+
     id_client = int(input("ID du client : "))
     nom = input("Nom : ")
     prenom = input("Prénom : ")
 
     demande = {"id_client": id_client, "nom": nom, "prenom": prenom}
-    reponse = requests.post(f"{URL_API}/evaluations", json=demande)
+    # Envoyer le jeton dans l'en-tête Authorization
+    entetes = {"Authorization": f"Bearer {token}"}
+    reponse = requests.post(f"{URL_API}/evaluations", json=demande, headers=entetes)
 
     print(f"Code : {reponse.status_code}")
     resultat = reponse.json()
@@ -51,6 +77,7 @@ while True:
     print("2. Résumé de l'historique")
     print("3. Évaluer une demande")
     print("4. Consulter une évaluation")
+    print("5. Se connecter")
     print("0. Quitter")
     print("--------------------------")
     choix = input("Votre choix : ")
@@ -63,6 +90,8 @@ while True:
         evaluer_demande()
     elif choix == "4":
         consulter_evaluation()
+    elif choix == "5":
+        se_connecter()
     elif choix == "0":
         break
     else:
