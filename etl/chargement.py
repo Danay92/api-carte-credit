@@ -22,7 +22,7 @@ def connecter():
 def vider_tables(conn):
     """Vide les tables pour pouvoir relancer l'ETL sans doublons."""
     curseur = conn.cursor()
-    curseur.execute("TRUNCATE historique_credit, client, sanction RESTART IDENTITY")
+    curseur.execute("TRUNCATE evaluation, historique_credit, client, sanction RESTART IDENTITY")
     curseur.close()
 
 
