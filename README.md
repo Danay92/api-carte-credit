@@ -14,18 +14,38 @@ API REST qui fournit aux agents bancaires les données de crédit d'un client (p
 - `application_record.csv` : profil des demandeurs (revenu, emploi, famille, logement)
 - `credit_record.csv` : historique mensuel de crédit
 - `sanctions.xml` : liste consolidée des sanctions canadiennes
-- API Valet de la Banque du Canada : taux directeur
 
 ## Technologies
 
-- Python, Flask
+- Python, pandas (ETL)
+- Flask, Flask-SQLAlchemy
 - PostgreSQL
-- JWT, Swagger
-- GitHub Actions
+- JWT
+- Swagger (flasgger)
+- Docker, Docker Compose
+- Postman
+- Git, GitHub
 
 ## Structure du projet
 
-_À compléter au fur et à mesure._
+```
+api-carte-credit/
+├── client/            client Python en console
+├── donnees/sql/       schéma de la base de données
+├── docs/              Documentation
+├── etl/               extraction, transformation, chargement
+├── service_dao/       accès aux données (port 5500)
+├── service_donnees/   service d'affaires (port 5001)
+└── docker-compose.yml
+```
+
+## Exécution
+
+1. Copier `.env.example` en `.env` et compléter les valeurs.
+2. Démarrer les services : `docker compose up --build`
+3. Charger les données : `python etl/pipeline_etl.py`
+4. Ouvrir la documentation : http://localhost:5001/apidocs
+
 
 ## Auteure
 
