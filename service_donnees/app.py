@@ -28,7 +28,7 @@ template = {
             "type": "apiKey",
             "name": "Authorization",
             "in": "header",
-            "description": "Saisir : Bearer <votre_jeton>",
+            "description": "Saisir : Bearer token",
         }
     },
 }
@@ -148,7 +148,7 @@ def login():
     """
 
     auth_data = request.get_json()
-    if not auth_data or "nom_utilisateur" not in auth_data or "mot_de_passe" not in auth_data:
+    if not auth_data or not auth_data.get("nom_utilisateur") or not auth_data.get("mot_de_passe"):
         return jsonify({"message": "Nom d'utilisateur ou mot de passe manquant"}), 400
 
     nom_utilisateur = auth_data["nom_utilisateur"]

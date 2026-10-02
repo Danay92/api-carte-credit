@@ -1,10 +1,7 @@
-import pandas as pd
-
 def transformer_clients(df):
     """Nettoie les demandes et les convertit au format de la table client."""
 
     # 1. Supprimer les identifiants en double
-    #    (même ID avec des données différentes : on ne sait pas lequel est le bon)
     df = df[~df["ID"].duplicated(keep=False)].copy()
 
     # 2. Âge en années (DAYS_BIRTH est négatif : jours avant la demande)

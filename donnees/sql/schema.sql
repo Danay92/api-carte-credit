@@ -49,12 +49,6 @@ CREATE TABLE IF NOT EXISTS sanction (
     date_inscription  DATE NOT NULL
 );
 
--- Taux directeur (API Valet, Banque du Canada)
-CREATE TABLE IF NOT EXISTS taux_directeur (
-    date_taux  DATE PRIMARY KEY,
-    taux       NUMERIC(5,2) NOT NULL
-);
-
 -- Historique des évaluations (créées par l'API)
 CREATE TABLE IF NOT EXISTS evaluation (
     id_evaluation    SERIAL PRIMARY KEY,

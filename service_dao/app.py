@@ -93,7 +93,6 @@ def creer_utilisateur():
 
 @app.route("/dao/utilisateurs/<string:nom_utilisateur>", methods=["GET"])
 def obtenir_utilisateur(nom_utilisateur):
-    # Le "where sur username" indiqué par le professeur
     utilisateur = db.session.execute(
         db.select(Utilisateur).where(Utilisateur.nom_utilisateur == nom_utilisateur)
     ).scalar()
